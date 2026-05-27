@@ -38,7 +38,7 @@ public class AdminFrame extends JFrame {
 
         JTabbedPane tabs = new JTabbedPane();
         tabs.setBackground(Theme.BG);
-        tabs.setForeground(Theme.TEXT);
+        tabs.setForeground(Color.BLACK);
         tabs.setFont(Theme.FONT_BODY);
 
         MenuManagementPanel menuPanel    = new MenuManagementPanel();

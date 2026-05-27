@@ -58,7 +58,7 @@ public class UserFrame extends JFrame {
         // ── Табууд ───────────────────────────────────────────────────────────
         tabs = new JTabbedPane();
         tabs.setBackground(Theme.BG);
-        tabs.setForeground(Theme.TEXT);
+        tabs.setForeground(Color.BLACK);
         tabs.setFont(Theme.FONT_BODY);
 
         OrderPanel orderPanel = new OrderPanel(userId, this);

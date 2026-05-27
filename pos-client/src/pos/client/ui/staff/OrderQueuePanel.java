@@ -10,8 +10,8 @@ import java.util.List;
 
 public class OrderQueuePanel extends JPanel {
 
-    private JPanel pendingCol, confirmedCol, readyCol;
-    private JLabel pendingCount, confirmedCount, readyCount;
+    private JPanel pendingCol, readyCol;
+    private JLabel pendingCount, readyCount;
 
     public OrderQueuePanel() {
         super(new BorderLayout(0, 8));
@@ -32,15 +32,13 @@ public class OrderQueuePanel extends JPanel {
         top.add(refreshBtn, BorderLayout.EAST);
         add(top, BorderLayout.NORTH);
 
-        JPanel cols = new JPanel(new GridLayout(1, 3, 12, 0));
+        JPanel cols = new JPanel(new GridLayout(1, 2, 12, 0));
         cols.setBackground(Theme.BG);
 
-        pendingCol   = buildColumn("⏳ ХҮЛЭЭГДЭЖ БУЙ", Theme.WARNING,  c -> { pendingCount   = c; });
-        confirmedCol = buildColumn("🔥 БАТАЛГААЖСАН",   Theme.INFO,     c -> { confirmedCount = c; });
-        readyCol     = buildColumn("✅ БЭЛЭН",          Theme.SUCCESS,  c -> { readyCount     = c; });
+        pendingCol = buildColumn("⏳ ХҮЛЭЭГДЭЖ БУЙ / БЭЛДЭЖ БУЙ", Theme.WARNING, c -> { pendingCount = c; });
+        readyCol   = buildColumn("✅ БЭЛЭН",                        Theme.SUCCESS, c -> { readyCount   = c; });
 
         cols.add(wrapColumn(pendingCol));
-        cols.add(wrapColumn(confirmedCol));
         cols.add(wrapColumn(readyCol));
         add(Theme.darkScroll(cols), BorderLayout.CENTER);
     }
@@ -88,7 +86,7 @@ public class OrderQueuePanel extends JPanel {
                     clearOrders();
                     if (!resp.startsWith("OK")) return;
                     String[] tokens = resp.split("\\|");
-                    int p = 0, con = 0, r = 0;
+                    int p = 0, r = 0;
                     for (int i = 1; i < tokens.length; i++) {
                         String[] f = tokens[i].split("~", -1);
                         // id~status~total~note~created_at~username~fullName~items~updated_at
@@ -103,18 +101,15 @@ public class OrderQueuePanel extends JPanel {
 
                         JPanel card = buildOrderCard(id, status, total, note, time, username, fname, items);
                         switch (status) {
-                            case "pending"   -> { pendingCol.add(card);   p++;   }
-                            case "confirmed" -> { confirmedCol.add(card); con++; }
-                            case "ready"     -> { readyCol.add(card);     r++;   }
+                            case "pending", "confirmed" -> { pendingCol.add(card); p++; }
+                            case "ready"                -> { readyCol.add(card);   r++; }
                         }
                     }
                     pendingCount.setText(String.valueOf(p));
-                    confirmedCount.setText(String.valueOf(con));
                     readyCount.setText(String.valueOf(r));
 
-                    pendingCol.revalidate();   pendingCol.repaint();
-                    confirmedCol.revalidate(); confirmedCol.repaint();
-                    readyCol.revalidate();     readyCol.repaint();
+                    pendingCol.revalidate(); pendingCol.repaint();
+                    readyCol.revalidate();   readyCol.repaint();
                 } catch (Exception ex) { ex.printStackTrace(); }
             }
         };
@@ -122,7 +117,7 @@ public class OrderQueuePanel extends JPanel {
     }
 
     private void clearOrders() {
-        for (JPanel col : new JPanel[]{pendingCol, confirmedCol, readyCol}) {
+        for (JPanel col : new JPanel[]{pendingCol, readyCol}) {
             while (col.getComponentCount() > 1) col.remove(1);
         }
     }

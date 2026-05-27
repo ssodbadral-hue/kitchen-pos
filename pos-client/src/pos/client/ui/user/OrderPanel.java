@@ -2,9 +2,12 @@ package pos.client.ui.user;
 
 import pos.client.net.ServerConnection;
 import pos.client.ui.shared.Theme;
+import javax.imageio.ImageIO;
 import javax.swing.*;
 import javax.swing.border.*;
 import java.awt.*;
+import java.awt.image.BufferedImage;
+import java.io.File;
 import java.util.*;
 import java.util.List;
 
@@ -43,7 +46,7 @@ public class OrderPanel extends JPanel {
         filterRow.add(Theme.label("Ангилал:"));
         categoryFilter = new JComboBox<>();
         categoryFilter.setBackground(Theme.CARD);
-        categoryFilter.setForeground(Theme.TEXT);
+        categoryFilter.setForeground(Color.BLACK);
         categoryFilter.setFont(Theme.FONT_BODY);
         categoryFilter.addItem("Бүгд");
         categoryFilter.addActionListener(e -> applyFilter());
@@ -164,20 +167,33 @@ public class OrderPanel extends JPanel {
     }
 
     private JPanel buildItemCard(Object[] item) {
-        int    id    = (int)    item[0];
-        String name  = (String) item[1];
-        String desc  = (String) item[2];
-        double price = (double) item[3];
-        int    avail = (int)    item[4];
+        int    id      = (int)    item[0];
+        String name    = (String) item[1];
+        String desc    = (String) item[2];
+        double price   = (double) item[3];
+        int    avail   = (int)    item[4];
+        String catName = (String) item[6];
 
         JPanel card = new JPanel(new BorderLayout(0, 4));
         card.setBackground(Theme.CARD);
         card.setBorder(BorderFactory.createCompoundBorder(
             BorderFactory.createLineBorder(avail == 1 ? Theme.ACCENT2 : Theme.DANGER, 1),
-            BorderFactory.createEmptyBorder(8, 10, 8, 10)));
+            BorderFactory.createEmptyBorder(0, 0, 8, 0)));
+
+        // --- Зургийн хэсэг ---
+        ImageIcon icon = loadItemImage(id, catName);
+        if (icon != null) {
+            JLabel imgLabel = new JLabel(icon);
+            imgLabel.setHorizontalAlignment(SwingConstants.CENTER);
+            imgLabel.setOpaque(true);
+            imgLabel.setBackground(Theme.BG);
+            card.add(imgLabel, BorderLayout.NORTH);
+        } else {
+            card.add(buildImagePlaceholder(catName), BorderLayout.NORTH);
+        }
 
         JLabel nameLabel = new JLabel("<html><b>" + name + "</b></html>");
-        nameLabel.setForeground(Theme.TEXT);
+        nameLabel.setForeground(Color.WHITE);
         nameLabel.setFont(Theme.FONT_BODY);
 
         JLabel descLabel = new JLabel("<html><small>" + (desc.isEmpty() ? " " : desc) + "</small></html>");
@@ -188,19 +204,102 @@ public class OrderPanel extends JPanel {
         priceLabel.setForeground(Theme.SUCCESS);
         priceLabel.setFont(Theme.FONT_HEADER);
 
-        JPanel top = new JPanel(new BorderLayout());
-        top.setBackground(Theme.CARD);
-        top.add(nameLabel, BorderLayout.NORTH);
-        top.add(descLabel, BorderLayout.CENTER);
+        JPanel info = new JPanel(new BorderLayout(0, 2));
+        info.setBackground(Theme.CARD);
+        info.setBorder(BorderFactory.createEmptyBorder(4, 10, 0, 10));
+        info.add(nameLabel,  BorderLayout.NORTH);
+        info.add(descLabel,  BorderLayout.CENTER);
+        info.add(priceLabel, BorderLayout.SOUTH);
 
         JButton addBtn = avail == 1 ? Theme.primaryButton("+ Нэмэх") : Theme.dangerButton("Байхгүй");
         addBtn.setEnabled(avail == 1);
+        addBtn.setBorderPainted(false);
+        JPanel btnWrap = new JPanel(new BorderLayout());
+        btnWrap.setBackground(Theme.CARD);
+        btnWrap.setBorder(BorderFactory.createEmptyBorder(4, 10, 0, 10));
+        btnWrap.add(addBtn, BorderLayout.CENTER);
         addBtn.addActionListener(e -> addToCart(id, name, price));
 
-        card.add(top,       BorderLayout.CENTER);
-        card.add(priceLabel, BorderLayout.WEST);
-        card.add(addBtn,    BorderLayout.SOUTH);
+        card.add(info,    BorderLayout.CENTER);
+        card.add(btnWrap, BorderLayout.SOUTH);
         return card;
+    }
+
+    private JPanel buildImagePlaceholder(String catName) {
+        Color bg = getCategoryColor(catName);
+        String label = getCategoryLabel(catName);
+        JPanel p = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(bg);
+                g2.fillRect(0, 0, getWidth(), getHeight());
+                g2.setFont(new Font("SansSerif", Font.BOLD, 30));
+                FontMetrics fm = g2.getFontMetrics();
+                int x = (getWidth()  - fm.stringWidth(label)) / 2;
+                int y = (getHeight() + fm.getAscent() - fm.getDescent()) / 2;
+                g2.setColor(new Color(255, 255, 255, 180));
+                g2.drawString(label, x, y);
+                g2.dispose();
+            }
+        };
+        p.setPreferredSize(new Dimension(0, 75));
+        p.setOpaque(false);
+        return p;
+    }
+
+    private ImageIcon loadItemImage(int itemId, String catName) {
+        String[] paths = {
+            "images/" + itemId + ".jpg",
+            "images/" + itemId + ".jpeg",
+            "images/" + itemId + ".png",
+            "images/" + catName.toLowerCase().replace(" ", "_") + ".jpg",
+            "images/" + catName.toLowerCase().replace(" ", "_") + ".png"
+        };
+        for (String path : paths) {
+            File f = new File(path);
+            if (f.exists()) {
+                try {
+                    BufferedImage raw = ImageIO.read(f);
+                    if (raw != null) {
+                        Image scaled = raw.getScaledInstance(-1, 75, Image.SCALE_SMOOTH);
+                        return new ImageIcon(scaled);
+                    }
+                } catch (Exception ignored) {}
+            }
+        }
+        return null;
+    }
+
+    private Color getCategoryColor(String cat) {
+        String c = cat.toLowerCase();
+        if (c.contains("appetizer"))                      return new Color(0x27AE60);
+        if (c.contains("main") || c.contains("course"))  return new Color(0xC0392B);
+        if (c.contains("dessert"))                        return new Color(0x8E44AD);
+        if (c.contains("beverage") || c.contains("drink") || c.contains("juice")) return new Color(0x2980B9);
+        return new Color(0x2C3E50);
+    }
+
+    private String getCategoryLabel(String cat) {
+        String c = cat.toLowerCase();
+        if (c.contains("appetizer"))  return "A";
+        if (c.contains("main"))       return "M";
+        if (c.contains("dessert"))    return "D";
+        if (c.contains("beverage") || c.contains("drink")) return "B";
+        return cat.isEmpty() ? "?" : cat.substring(0, 1).toUpperCase();
+    }
+
+    private static void styleCartBtn(JButton b, Color bg, Color fg) {
+        b.setFont(new Font("SansSerif", Font.BOLD, 13));
+        b.setBackground(bg);
+        b.setForeground(fg);
+        b.setOpaque(true);
+        b.setBorderPainted(false);
+        b.setFocusPainted(false);
+        b.setPreferredSize(new Dimension(32, 26));
+        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
     }
 
     private void addToCart(int id, String name, double price) {
@@ -229,19 +328,14 @@ public class OrderPanel extends JPanel {
             info.setForeground(Theme.TEXT);
             info.setFont(Theme.FONT_SMALL);
 
-            JPanel btns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 2, 0));
+            JPanel btns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 3, 0));
             btns.setBackground(Theme.PANEL);
-            JButton minus = new JButton("-");
+            JButton minus = new JButton("−");
             JButton plus  = new JButton("+");
-            JButton rem   = new JButton("✕");
-            for (JButton b : new JButton[]{minus, plus, rem}) {
-                b.setFont(Theme.FONT_SMALL);
-                b.setBackground(Theme.CARD);
-                b.setForeground(Theme.TEXT);
-                b.setBorderPainted(false);
-                b.setFocusPainted(false);
-                b.setPreferredSize(new Dimension(28, 22));
-            }
+            JButton rem   = new JButton("X");
+            styleCartBtn(minus, Theme.WARNING,  Theme.BG);
+            styleCartBtn(plus,  Theme.SUCCESS,  Color.WHITE);
+            styleCartBtn(rem,   Theme.DANGER,   Color.WHITE);
             minus.addActionListener(ev -> {
                 int q = (int) cart.get(id)[2];
                 if (q <= 1) cart.remove(id); else cart.get(id)[2] = q - 1;

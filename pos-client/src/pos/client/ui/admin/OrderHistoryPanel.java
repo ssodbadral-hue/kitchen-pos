@@ -33,7 +33,7 @@ public class OrderHistoryPanel extends JPanel {
         toolbar.add(Theme.label("Шүүх:"));
         statusFilter = new JComboBox<>(STATUS_MN);
         statusFilter.setBackground(Theme.CARD);
-        statusFilter.setForeground(Theme.TEXT);
+        statusFilter.setForeground(Color.BLACK);
         statusFilter.setFont(Theme.FONT_BODY);
         toolbar.add(statusFilter);
 

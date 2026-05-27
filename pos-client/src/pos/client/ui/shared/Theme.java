@@ -91,32 +91,56 @@ public class Theme {
         return sp;
     }
 
-    /**
-     * Table-ийн бүх нүдийг харанхуй дэвсгэртэй, цайвар текстээр тохируулна.
-     * Windows L&F нь JTable-ийн нүдний өнгийг дарж цагаан болгодог тул
-     * энэ арга default renderer-ийг тохируулж тэрийг засна.
-     */
     public static void styleTable(JTable table) {
         table.setBackground(PANEL);
-        table.setForeground(TEXT);
+        table.setForeground(Color.WHITE);
         table.setFont(FONT_BODY);
         table.setGridColor(CARD);
-        table.getTableHeader().setBackground(CARD);
-        table.getTableHeader().setForeground(TEXT);
-        table.getTableHeader().setFont(FONT_HEADER);
-        table.setRowHeight(28);
+        table.setRowHeight(30);
         table.setSelectionBackground(ACCENT2);
         table.setSelectionForeground(Color.WHITE);
-        table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
+        table.setShowGrid(true);
+
+        // Cell renderer — Windows L&F нь цагаан болгодог тул opaque тохируулна
+        DefaultTableCellRenderer cellRenderer = new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(
                     JTable t, Object v, boolean sel, boolean foc, int r, int c) {
                 super.getTableCellRendererComponent(t, v, sel, foc, r, c);
-                setBackground(sel ? ACCENT2 : PANEL);
-                setForeground(sel ? Color.WHITE : TEXT);
-                setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 6));
+                setOpaque(true);
+                setBackground(sel ? ACCENT2 : (r % 2 == 0 ? PANEL : new Color(0x1C2B4A)));
+                setForeground(Color.WHITE);
+                setFont(FONT_BODY);
+                setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
                 return this;
             }
-        });
+        };
+        table.setDefaultRenderer(Object.class, cellRenderer);
+        table.setDefaultRenderer(String.class, cellRenderer);
+
+        // Header renderer — баганын гарчгийг тод цагаан өнгөөр гаргана
+        DefaultTableCellRenderer headerRenderer = new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(
+                    JTable t, Object v, boolean sel, boolean foc, int r, int c) {
+                super.getTableCellRendererComponent(t, v, sel, foc, r, c);
+                setOpaque(true);
+                setBackground(CARD);
+                setForeground(Color.WHITE);
+                setFont(FONT_HEADER);
+                setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createMatteBorder(0, 0, 2, 1, ACCENT),
+                    BorderFactory.createEmptyBorder(4, 8, 4, 8)));
+                return this;
+            }
+        };
+        table.getTableHeader().setBackground(CARD);
+        table.getTableHeader().setForeground(Color.WHITE);
+        table.getTableHeader().setFont(FONT_HEADER);
+        table.getTableHeader().setReorderingAllowed(false);
+        table.getTableHeader().setResizingAllowed(true);
+        for (int i = 0; i < table.getColumnCount(); i++) {
+            table.getColumnModel().getColumn(i).setHeaderRenderer(headerRenderer);
+        }
     }
 }
